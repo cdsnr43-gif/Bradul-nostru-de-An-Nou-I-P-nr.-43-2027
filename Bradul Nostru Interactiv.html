@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bradul Nostru Interactiv</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonturi festive & moderne -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-color: #210306;
+            color: #fef3c7;
+        }
+
+        .font-festive {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Fundal festiv roșu-catifea */
+        .velvet-bg {
+            background:
+                radial-gradient(ellipse at 50% 20%, rgba(254, 240, 138, 0.14) 0%, rgba(234, 179, 8, 0.04) 35%, transparent 65%),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(0, 0, 0, 0.42) 0px,
+                    rgba(120, 19, 28, 0.22) 38px,
+                    rgba(33, 3, 6, 0.58) 76px,
+                    rgba(120, 19, 28, 0.18) 118px,
+                    rgba(0, 0, 0, 0.48) 156px
+                ),
+                radial-gradient(circle at 50% 50%, #7f1d1d 0%, #450a0a 58%, #180204 100%);
+        }
+
+        /* Strălucirea stelei din vârf */
+        @keyframes starPulse {
+            0%, 100% {
+                filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 0 24px #f59e0b);
+                transform: scale(1);
+            }
+            50% {
+                filter: drop-shadow(0 0 22px #fef08a) drop-shadow(0 0 42px #fbbf24);
+                transform: scale(1.06);
+            }
+        }
+        .star-glow {
+            animation: starPulse 2.8s ease-in-out infinite;
+            transform-origin: 250px 42px;
+        }
+
+        /* Licărirea luminițelor calde */
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.35; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.25); }
+        }
+        .fairy-light {
+            animation: twinkle var(--dur, 2.2s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        /* Animație de apariție pentru globuri */
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            65% { transform: translate(-50%, -50%) scale(1.16); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .ornament-pop {
+            animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Ramă aurie pentru globurile foto */
+        .gold-frame {
+            background: linear-gradient(145deg, #fef9c3 0%, #eab308 35%, #92400e 72%, #fde047 100%);
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.65),
+                0 0 12px rgba(250, 204, 21, 0.35),
+                inset 0 1px 2px rgba(255, 255, 255, 0.85);
+        }
+
+        .gold-cap {
+            background: linear-gradient(90deg, #92400e, #fef08a, #ca8a04, #78350f);
+        }
+
+        /* Canvas pentru ninsoare */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="velvet-bg min-h-screen relative select-none">
+
+    <!-- Fulgi de zăpadă animați -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- =====================================================================
+         MODUL 1: ECRAN PRINCIPAL / PROIECTOR (IMPLICIT)
+    ====================================================================== -->
+    <div id="displayView" class="relative w-full min-h-screen flex flex-col items-center justify-center overflow-hidden">
+
+        <!-- Stânga sus: Contor globuri + status sincronizare -->
+        <div class="fixed top-3 left-3 sm:top-5 sm:left-5 z-30 flex flex-col gap-2">
+            <div class="bg-black/55 backdrop-blur-md border border-amber-400/45 rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3.5 shadow-2xl flex items-center gap-3">
+                <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shrink-0">
+                    <span id="ornamentCount" class="font-festive text-2xl sm:text-3xl font-extrabold text-red-950 leading-none">0</span>
+                </div>
+                <div class="leading-tight">
+                    <div id="ornamentCountLabel" class="font-festive text-base sm:text-xl font-bold tracking-wide text-amber-200 drop-shadow">
+                        0 globuri pe brad
+                    </div>
+                    <div class="text-[11px] sm:text-xs text-amber-100/75 font-medium">
+                        Bradul Nostru Interactiv
+                    </div>
+                </div>
+            </div>
+
+            <!-- Badge status: Demo local / Live Firebase -->
+            <div id="modeBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-amber-300/30 text-[11px] text-amber-100/90 w-fit shadow">
+                <span id="modeDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="modeText">Demo local</span>
+            </div>
+        </div>
+
+        <!-- Scena centrală cu bradul de Crăciun -->
+        <div class="relative z-10 w-full flex flex-col items-center justify-center pt-16 pb-24 sm:py-8 px-2">
+            <div id="treeStage" class="relative w-[92vw] max-w-[620px] aspect-[10/11] mx-auto">
+                <svg viewBox="0 0 500 550" class="w-full h-full drop-shadow-[0_20px_32px_rgba(0,0,0,0.72)]" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="boughDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#15803d"/>
+                            <stop offset="55%" stop-color="#065f46"/>
+                            <stop offset="100%" stop-color="#022c22"/>
+                        </linearGradient>
+                        <linearGradient id="boughRich" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#16a34a"/>
+                            <stop offset="55%" stop-color="#14532d"/>
+                            <stop offset="100%" stop-color="#052e16"/>
+                        </linearGradient>
+                        <linearGradient id="trunkWood" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#291407"/>
+                            <stop offset="45%" stop-color="#633211"/>
+                            <stop offset="100%" stop-color="#241105"/>
+                        </linearGradient>
+                        <linearGradient id="goldGarland" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#b45309"/>
+                            <stop offset="25%" stop-color="#fef08a"/>
+                            <stop offset="50%" stop-color="#eab308"/>
+                            <stop offset="75%" stop-color="#fef08a"/>
+                            <stop offset="100%" stop-color="#92400e"/>
+                        </linearGradient>
+                        <linearGradient id="topStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef9c3"/>
+                            <stop offset="45%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#ca8a04"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Umbră și trunchi -->
+                    <ellipse cx="250" cy="522" rx="185" ry="20" fill="rgba(0,0,0,0.48)"/>
+                    <rect x="224" y="468" width="52" height="54" rx="6" fill="url(#trunkWood)"/>
+
+                    <!-- Cadouri la baza bradului -->
+                    <rect x="118" y="478" width="54" height="44" rx="5" fill="#7f1d1d" stroke="#eab308" stroke-width="1.5"/>
+                    <rect x="141" y="478" width="8" height="44" fill="#eab308"/>
+                    <rect x="118" y="496" width="54" height="8" fill="#eab308"/>
+                    <rect x="328" y="481" width="58" height="41" rx="5" fill="#92400e" stroke="#fef08a" stroke-width="1.5"/>
+                    <rect x="353" y="481" width="8" height="41" fill="#fef08a"/>
+                    <rect x="328" y="498" width="58" height="8" fill="#fef08a"/>
+
+                    <!-- Straturi brad -->
+                    <path d="M250 322 C178 388, 92 448, 44 480 C118 468, 175 490, 250 482 C325 490, 382 468, 456 480 C408 448, 322 388, 250 322 Z" fill="url(#boughDark)"/>
+                    <path d="M250 334 C188 392, 114 446, 68 472 C134 462, 185 480, 250 474 C315 480, 366 462, 432 472 C386 446, 312 392, 250 334 Z" fill="url(#boughRich)"/>
+                    <path d="M250 242 C186 306, 116 366, 74 398 C140 388, 188 408, 250 400 C312 408, 360 388, 426 398 C384 366, 314 306, 250 242 Z" fill="url(#boughDark)"/>
+                    <path d="M250 254 C196 310, 136 362, 96 390 C154 382, 194 398, 250 392 C306 398, 346 382, 404 390 C364 362, 304 310, 250 254 Z" fill="url(#boughRich)"/>
+                    <path d="M250 168 C196 226, 138 282, 106 312 C164 304, 200 322, 250 315 C300 322, 336 304, 394 312 C362 282, 304 226, 250 168 Z" fill="url(#boughDark)"/>
+                    <path d="M250 178 C206 232, 156 278, 126 304 C174 298, 206 314, 250 307 C294 314, 326 298, 374 304 C344 278, 294 232, 250 178 Z" fill="url(#boughRich)"/>
+                    <path d="M250 104 C208 156, 164 202, 140 228 C184 220, 212 236, 250 230 C288 236, 316 220, 360 228 C336 202, 292 156, 250 104 Z" fill="url(#boughDark)"/>
+                    <path d="M250 113 C214 162, 178 198, 158 220 C194 214, 216 228, 250 223 C284 228, 306 214, 342 220 C322 198, 286 162, 250 113 Z" fill="url(#boughRich)"/>
+                    <path d="M250 48 C222 92, 194 128, 178 152 C206 146, 226 158, 250 153 C274 158, 294 146, 322 152 C306 128, 278 92, 250 48 Z" fill="url(#boughRich)"/>
+
+                    <!-- Ghirlande aurii -->
+                    <path d="M196 142 Q250 172 308 138" fill="none" stroke="url(#goldGarland)" stroke-width="5.5" stroke-linecap="round" opacity="0.92"/>
+                    <path d="M162 214 Q250 258 342 206" fill="none" stroke="url(#goldGarland)" stroke-width="6.5" stroke-linecap="round" opacity="0.92"/>
+                    <path d="M126 296 Q250 356 378 286" fill="none" stroke="url(#goldGarland)" stroke-width="7.5" stroke-linecap="round" opacity="0.92"/>
+                    <path d="M90 382 Q250 456 414 368" fill="none" stroke="url(#goldGarland)" stroke-width="8.5" stroke-linecap="round" opacity="0.92"/>
+                    <path d="M68 460 Q250 508 432 452" fill="none" stroke="url(#goldGarland)" stroke-width="7" stroke-linecap="round" opacity="0.82"/>
+
+                    <!-- Luminițe calde -->
+                    <g id="fairyLightsLayer"></g>
+
+                    <!-- Stea luminoasă din vârf -->
+                    <g class="star-glow">
+                        <polygon points="250,6 260,31 287,32 266,48 273,74 250,59 227,74 234,48 213,32 240,31"
+                                 fill="url(#topStarGrad)" stroke="#fef9c3" stroke-width="1.5"/>
+                        <circle cx="250" cy="43" r="6" fill="#ffffff" opacity="0.85"/>
+                    </g>
+                </svg>
+
+                <!-- Globurile foto vor fi afișate aici -->
+                <div id="ornamentsLayer" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+
+            <div id="emptyHint" class="mt-2 px-4 py-1.5 rounded-full bg-black/45 border border-amber-300/25 text-amber-100/90 text-xs sm:text-sm text-center">
+                Scanează codul QR din dreapta jos ca să adaugi primul glob pe brad!
+            </div>
+        </div>
+
+        <!-- Stânga jos: Butoane compacte -->
+        <div class="fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-30 flex flex-wrap gap-2 max-w-[56vw] sm:max-w-none">
+            <input type="file" id="testPhotoInput" accept="image/*" class="hidden">
+            <button id="btnAddTest" type="button"
+                    class="bg-black/55 hover:bg-amber-600/50 backdrop-blur-md border border-amber-400/40 text-amber-100 text-xs font-semibold px-3 py-2 rounded-xl transition shadow-lg">
+                Adaugă poză
+            </button>
+            <button id="btnPreviewPhone" type="button"
+                    class="bg-black/55 hover:bg-amber-600/50 backdrop-blur-md border border-amber-400/40 text-amber-100 text-xs font-semibold px-3 py-2 rounded-xl transition shadow-lg">
+                Mod telefon
+            </button>
+            <button id="btnResetTree" type="button"
+                    class="bg-black/55 hover:bg-red-700/70 backdrop-blur-md border border-red-400/40 text-red-100 text-xs font-semibold px-3 py-2 rounded-xl transition shadow-lg">
+                Resetează bradul
+            </button>
+        </div>
+
+        <!-- Dreapta jos: Card Cod QR stabil + buton Setează linkul -->
+        <div class="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-30 bg-black/75 backdrop-blur-md border border-amber-400/50 rounded-2xl p-2.5 sm:p-3.5 shadow-2xl w-[150px] sm:w-[184px] flex flex-col items-center">
+            <div class="bg-white rounded-xl p-1.5 shadow-inner w-full aspect-square flex items-center justify-center overflow-hidden">
+                <img id="qrImage" alt="Cod QR" class="w-full h-full object-contain rounded-lg hidden">
+                <div id="qrFallback" class="text-[10px] text-neutral-700 text-center p-2 leading-tight">
+                    Se încarcă codul QR...
+                </div>
+            </div>
+            <p class="mt-2 text-center font-semibold text-[10px] sm:text-xs text-amber-200 leading-snug">
+                Scanează QR pentru selfie!
+            </p>
+            <button id="btnOpenUrlModal" type="button"
+                    class="mt-1.5 w-full py-1 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-100 text-[10px] font-medium transition">
+                Setează linkul
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODUL 2: ECRAN INVITAT (?mode=upload) — MOBIL, FĂRĂ LOGARE
+    ====================================================================== -->
+    <div id="guestView" class="hidden relative z-20 min-h-screen w-full flex flex-col items-center justify-center px-4 py-8">
+        <div class="w-full max-w-sm bg-black/60 backdrop-blur-xl border border-amber-400/45 rounded-3xl p-6 shadow-2xl text-center">
+            <h1 class="font-festive text-2xl sm:text-3xl font-bold text-amber-200 tracking-wide">
+                Adaugă-te pe brad!
+            </h1>
+            <p class="text-xs sm:text-sm text-amber-100/80 mt-1 mb-6">
+                Fă un selfie rapid și apare instant ca glob auriu pe ecranul mare. Fără cont sau parolă!
+            </p>
+
+            <!-- Formular selfie -->
+            <div id="guestForm" class="flex flex-col items-center gap-4">
+                <!-- Previzualizare rotundă aurie -->
+                <div class="relative flex flex-col items-center">
+                    <div class="w-3.5 h-3.5 rounded-full border-2 border-amber-300 -mb-1.5"></div>
+                    <div class="w-7 h-3 gold-cap rounded-t-sm -mb-1 z-10"></div>
+                    <div class="w-40 h-40 rounded-full gold-frame p-[6px] flex items-center justify-center">
+                        <div class="w-full h-full rounded-full overflow-hidden bg-red-950/85 flex items-center justify-center">
+                            <img id="previewImg" src="" alt="Previzualizare" class="hidden w-full h-full object-cover">
+                            <span id="previewPlaceholder" class="text-xs text-amber-200/70 px-4 leading-snug">
+                                Poza ta va apărea aici
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input cameră frontală -->
+                <input type="file" id="selfieInput" accept="image/*" capture="user" class="hidden">
+                <!-- Input galerie foto -->
+                <input type="file" id="galleryInput" accept="image/*" class="hidden">
+
+                <!-- Buton mare pentru selfie -->
+                <button id="btnTakeSelfie" type="button"
+                        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 text-red-950 font-extrabold text-base shadow-xl hover:brightness-110 transition active:scale-[0.98]">
+                    📷 Fă selfie cu camera
+                </button>
+
+                <!-- Buton secundar pentru galerie -->
+                <button id="btnPickGallery" type="button"
+                        class="w-full py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-amber-300/30 text-amber-100 font-semibold text-sm transition">
+                    Alege din galerie
+                </button>
+
+                <!-- Nume opțional -->
+                <input type="text" id="guestName" maxlength="24" placeholder="Numele tău (opțional)"
+                       class="w-full px-4 py-3 rounded-2xl bg-black/45 border border-amber-300/35 text-amber-100 placeholder-amber-200/45 text-sm focus:outline-none focus:border-amber-400">
+
+                <!-- Buton trimitere -->
+                <button id="btnSendOrnament" type="button" disabled
+                        class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-xl disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-[0.98]">
+                    ✨ Trimite pe brad!
+                </button>
+            </div>
+
+            <!-- Mesaj de confirmare -->
+            <div id="guestSuccess" class="hidden flex-col items-center gap-4 py-4">
+                <div class="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-4xl">
+                    🎉
+                </div>
+                <h2 class="font-festive text-2xl font-bold text-amber-200">
+                    Gata! Ești pe brad!
+                </h2>
+                <p class="text-sm text-amber-100/85">
+                    Globul tău a fost trimis. Uită-te pe ecranul mare!
+                </p>
+                <button id="btnAddAnother" type="button"
+                        class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-500 to-amber-500 text-red-950 font-bold text-sm shadow-lg mt-2">
+                    Trimite altă poză
+                </button>
+            </div>
+
+            <button id="btnGoToTree" type="button" class="mt-6 text-xs text-amber-200/75 hover:text-amber-200 underline underline-offset-4">
+                Înapoi la brad
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Setare Link Public pentru QR -->
+    <div id="urlModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#2a0508] border border-amber-400/50 rounded-2xl p-5 shadow-2xl">
+            <h3 class="font-festive text-lg font-bold text-amber-200 text-center">Setează linkul public</h3>
+            <p class="text-xs text-amber-100/80 mt-2 mb-3 text-center leading-relaxed">
+                Lipește adresa unde ai urcat fișierul <code>index.html</code> (ex: Netlify Drop sau GitHub Pages), ca telefonul să nu deschidă un link de previzualizare.
+            </p>
+            <input type="url" id="publicUrlInput" placeholder="https://bradul-nostru.netlify.app"
+                   class="w-full px-3 py-2.5 rounded-xl bg-black/50 border border-amber-300/40 text-amber-100 placeholder-amber-200/40 text-xs focus:outline-none focus:border-amber-400 mb-3">
+            <div class="flex gap-2">
+                <button id="btnCancelUrl" type="button" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 text-xs font-semibold">
+                    Anulează
+                </button>
+                <button id="btnSaveUrl" type="button" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-red-950 text-xs font-bold">
+                    Salvează QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal confirmare resetare -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-[#2a0508] border border-amber-400/50 rounded-2xl p-5 shadow-2xl text-center">
+            <h3 class="font-festive text-lg font-bold text-amber-200">Resetezi bradul?</h3>
+            <p class="text-xs text-amber-100/80 mt-2 mb-5">
+                Toate globurile foto vor fi șterse de pe brad.
+            </p>
+            <div class="flex gap-2">
+                <button id="btnCancelReset" type="button" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 text-xs font-semibold">
+                    Anulează
+                </button>
+                <button id="btnConfirmReset" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+                    Șterge tot
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mesaj scurt de notificare (Toast) -->
+    <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-black/85 border border-amber-400/50 text-amber-100 text-xs sm:text-sm font-medium px-4 py-2 rounded-full shadow-2xl"></div>
+
+    <script>
+        /* =====================================================================
+           CONFIGURAȚIE FIREBASE REALTIME DATABASE (OPȚIONAL)
+           ---------------------------------------------------------------------
+           Pentru ca pozele trimise de pe telefoane să apară LIVE pe proiector:
+           1. Creează un proiect gratuit pe https://console.firebase.google.com
+           2. Activează Realtime Database (Start in test mode)
+           3. În Project Settings -> Web App, copiază datele și lipește-le aici:
+        ====================================================================== */
+        const firebaseConfig = {
+            apiKey: "",
+            authDomain: "",
+            databaseURL: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            try {
+                const STORAGE_KEY = 'brad_nostru_ornaments_v2';
+                const PUBLIC_URL_KEY = 'brad_nostru_public_url_v1';
+                const params = new URLSearchParams(window.location.search);
+                const isGuestMode = params.get('mode') === 'upload';
+
+                const isFirebaseConfigured = Boolean(
+                    firebaseConfig.apiKey &&
+                    firebaseConfig.databaseURL &&
+                    firebaseConfig.projectId
+                );
+
+                let fbDb = null;
+                let fbRef = null;
+                let fbPush = null;
+                let fbSet = null;
+                let fbOnChildAdded = null;
+                let fbOnValue = null;
+
+                let channel = null;
+                try {
+                    if ('BroadcastChannel' in window) {
+                        channel = new BroadcastChannel('brad_nostru_channel_v2');
+                    }
+                } catch (_) {}
+
+                // Referințe elemente UI
+                const displayView = document.getElementById('displayView');
+                const guestView = document.getElementById('guestView');
+                const modeDot = document.getElementById('modeDot');
+                const modeText = document.getElementById('modeText');
+                const ornamentCountEl = document.getElementById('ornamentCount');
+                const ornamentCountLabelEl = document.getElementById('ornamentCountLabel');
+                const ornamentsLayer = document.getElementById('ornamentsLayer');
+                const emptyHint = document.getElementById('emptyHint');
+                const toastEl = document.getElementById('toast');
+
+                let toastTimer = null;
+                function showToast(msg) {
+                    if (!toastEl) return;
+                    toastEl.textContent = msg;
+                    toastEl.classList.remove('hidden');
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
+                }
+
+                function setModeBadge(isLive) {
+                    if (!modeDot || !modeText) return;
+                    modeDot.className = isLive
+                        ? 'w-2 h-2 rounded-full bg-emerald-400'
+                        : 'w-2 h-2 rounded-full bg-amber-400';
+                    modeText.textContent = isLive ? 'Live Firebase' : 'Demo local';
+                }
+
+                /* =====================================================================
+                   NINSOARE & LUMINIȚE
+                ====================================================================== */
+                const snowCanvas = document.getElementById('snowCanvas');
+                if (snowCanvas) {
+                    const snowCtx = snowCanvas.getContext('2d');
+                    let flakes = [];
+
+                    function resizeSnow() {
+                        snowCanvas.width = window.innerWidth;
+                        snowCanvas.height = window.innerHeight;
+                        const count = Math.min(65, Math.floor(window.innerWidth / 20));
+                        flakes = Array.from({ length: count }, () => ({
+                            x: Math.random() * snowCanvas.width,
+                            y: Math.random() * snowCanvas.height,
+                            r: Math.random() * 2.2 + 0.8,
+                            vy: Math.random() * 0.6 + 0.25,
+                            vx: Math.random() * 0.35 - 0.17,
+                            a: Math.random() * 0.5 + 0.2
+                        }));
+                    }
+
+                    function animateSnow() {
+                        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                        for (const f of flakes) {
+                            snowCtx.beginPath();
+                            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                            snowCtx.fillStyle = `rgba(255, 250, 235, ${f.a})`;
+                            snowCtx.fill();
+                            f.y += f.vy;
+                            f.x += f.vx;
+                            if (f.y > snowCanvas.height + 5) {
+                                f.y = -5;
+                                f.x = Math.random() * snowCanvas.width;
+                            }
+                        }
+                        requestAnimationFrame(animateSnow);
+                    }
+
+                    window.addEventListener('resize', resizeSnow);
+                    resizeSnow();
+                    animateSnow();
+                }
+
+                const fairyLayer = document.getElementById('fairyLightsLayer');
+                if (fairyLayer) {
+                    const lightCoords = [
+                        [235, 118], [263, 128], [218, 148], [280, 152],
+                        [196, 192], [234, 206], [270, 198], [308, 212],
+                        [174, 258], [218, 274], [258, 264], [300, 282], [338, 266],
+                        [148, 326], [198, 344], [248, 336], [296, 350], [344, 332], [374, 352],
+                        [118, 404], [174, 422], [226, 412], [278, 426], [330, 416], [386, 404],
+                        [96, 456], [156, 466], [216, 460], [284, 464], [348, 458], [406, 448]
+                    ];
+                    lightCoords.forEach(([x, y], i) => {
+                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        c.setAttribute('cx', x);
+                        c.setAttribute('cy', y);
+                        c.setAttribute('r', i % 3 === 0 ? '4' : '3');
+                        c.setAttribute('fill', i % 2 === 0 ? '#fef08a' : '#fbbf24');
+                        c.classList.add('fairy-light');
+                        c.style.setProperty('--dur', `${1.8 + (i % 5) * 0.4}s`);
+                        c.style.setProperty('--delay', `${(i % 7) * 0.25}s`);
+                        fairyLayer.appendChild(c);
+                    });
+                }
+
+                /* =====================================================================
+                   LINK PUBLIC & COD QR STABIL (fără librării JS fragile)
+                ====================================================================== */
+                function isNormalHttpUrl(raw) {
+                    if (!raw) return false;
+                    return (
+                        (raw.startsWith('http://') || raw.startsWith('https://')) &&
+                        !raw.includes('usercontent.com') &&
+                        !raw.startsWith('blob:')
+                    );
+                }
+
+                function getBasePublicUrl() {
+                    try {
+                        const saved = localStorage.getItem(PUBLIC_URL_KEY);
+                        if (saved && isNormalHttpUrl(saved)) return saved;
+                    } catch (_) {}
+
+                    const loc = window.location;
+                    const candidate = loc.origin + loc.pathname;
+                    if (isNormalHttpUrl(candidate)) return candidate;
+                    return '';
+                }
+
+                function getUploadUrl() {
+                    const base = getBasePublicUrl();
+                    if (!base) return '';
+                    try {
+                        const u = new URL(base);
+                        u.searchParams.set('mode', 'upload');
+                        return u.toString();
+                    } catch (_) {
+                        return '';
+                    }
+                }
+
+                function updateQR() {
+                    const qrImage = document.getElementById('qrImage');
+                    const qrFallback = document.getElementById('qrFallback');
+                    if (!qrImage || !qrFallback) return;
+
+                    const uploadUrl = getUploadUrl();
+                    if (!uploadUrl) {
+                        qrImage.classList.add('hidden');
+                        qrFallback.classList.remove('hidden');
+                        qrFallback.innerHTML = 'Apasă <strong>Setează linkul</strong> și lipește adresa site-ului (Netlify / GitHub).';
+                        return;
+                    }
+
+                    qrFallback.textContent = 'Se încarcă QR...';
+                    qrFallback.classList.remove('hidden');
+                    qrImage.classList.add('hidden');
+
+                    const apiSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=' + encodeURIComponent(uploadUrl);
+                    qrImage.onload = function () {
+                        qrFallback.classList.add('hidden');
+                        qrImage.classList.remove('hidden');
+                    };
+                    qrImage.onerror = function () {
+                        qrImage.classList.add('hidden');
+                        qrFallback.classList.remove('hidden');
+                        qrFallback.textContent = 'Nu s-a putut încărca imaginea QR. Verifică internetul.';
+                    };
+                    qrImage.src = apiSrc;
+                }
+
+                /* =====================================================================
+                   COMPRESIE POZĂ (220x220 JPEG)
+                ====================================================================== */
+                function compressImage(file) {
+                    return new Promise((resolve, reject) => {
+                        if (!file || !file.type.startsWith('image/')) {
+                            reject(new Error('Te rugăm să alegi o fotografie validă.'));
+                            return;
+                        }
+                        const reader = new FileReader();
+                        reader.onerror = () => reject(new Error('Nu am putut citi fotografia.'));
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.onerror = () => reject(new Error('Imagine invalidă.'));
+                            img.onload = () => {
+                                const size = 220;
+                                const minSide = Math.min(img.width, img.height);
+                                const sx = (img.width - minSide) / 2;
+                                const sy = (img.height - minSide) / 2;
+                                const canvas = document.createElement('canvas');
+                                canvas.width = size;
+                                canvas.height = size;
+                                canvas.getContext('2d').drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                                resolve(canvas.toDataURL('image/jpeg', 0.72));
+                            };
+                            img.src = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                /* =====================================================================
+                   POZIȚIONARE PIRAMIDALĂ & RANDARE GLOBURI
+                ====================================================================== */
+                const slots = [];
+                const rows = [
+                    { y: 23, count: 1, w: 0 },
+                    { y: 33, count: 2, w: 16 },
+                    { y: 43, count: 3, w: 28 },
+                    { y: 53, count: 4, w: 40 },
+                    { y: 63, count: 5, w: 52 },
+                    { y: 73, count: 6, w: 64 },
+                    { y: 82.5, count: 7, w: 74 }
+                ];
+                rows.forEach((r) => {
+                    if (r.count === 1) {
+                        slots.push({ x: 50, y: r.y });
+                    } else {
+                        const startX = 50 - r.w / 2;
+                        const step = r.w / (r.count - 1);
+                        for (let i = 0; i < r.count; i++) {
+                            slots.push({ x: startX + i * step, y: r.y + (i % 2 === 0 ? -1.2 : 1.2) });
+                        }
+                    }
+                });
+
+                function getSlotPosition(index) {
+                    if (index < slots.length) return slots[index];
+                    const n = index - slots.length + 1;
+                    const angle = 2.39996323;
+                    const r = Math.min(0.92, Math.sqrt(n / 40));
+                    const y = 26 + r * 56;
+                    const halfW = ((y - 14) / 74) * 36;
+                    return { x: 50 + Math.cos(n * angle) * halfW * r, y };
+                }
+
+                let ornaments = [];
+                const seenIds = new Set();
+
+                function renderOrnaments() {
+                    const count = ornaments.length;
+                    if (ornamentCountEl) ornamentCountEl.textContent = count;
+                    if (ornamentCountLabelEl) {
+                        ornamentCountLabelEl.textContent = count === 1 ? '1 glob pe brad' : `${count} globuri pe brad`;
+                    }
+                    if (emptyHint) emptyHint.classList.toggle('hidden', count > 0);
+                    if (!ornamentsLayer) return;
+
+                    if (count === 0) {
+                        ornamentsLayer.innerHTML = '';
+                        seenIds.clear();
+                        return;
+                    }
+
+                    let sizeCls = 'w-11 h-11 sm:w-14 sm:h-14';
+                    if (count > 20) sizeCls = 'w-9 h-9 sm:w-12 sm:h-12';
+                    if (count > 42) sizeCls = 'w-8 h-8 sm:w-10 sm:h-10';
+
+                    ornaments.forEach((item, idx) => {
+                        const pos = getSlotPosition(idx);
+                        let el = document.getElementById(`orn-${item.id}`);
+                        if (!el) {
+                            el = document.createElement('div');
+                            el.id = `orn-${item.id}`;
+                            el.className = 'absolute pointer-events-auto group';
+                            el.style.left = `${pos.x}%`;
+                            el.style.top = `${pos.y}%`;
+                            el.style.transform = 'translate(-50%, -50%)';
+                            el.style.zIndex = 10 + idx;
+                            if (!seenIds.has(item.id)) {
+                                el.classList.add('ornament-pop');
+                                seenIds.add(item.id);
+                            }
+                            const safeName = item.name ? String(item.name).replace(/[<>&"']/g, '') : '';
+                            el.innerHTML = `
+                                <div class="flex flex-col items-center">
+                                    <div class="w-2.5 h-2.5 rounded-full border-2 border-amber-300 -mb-1"></div>
+                                    <div class="w-3.5 h-2 gold-cap rounded-t-sm -mb-0.5 z-10"></div>
+                                    <div class="${sizeCls} rounded-full gold-frame p-[3px] transition-transform duration-200 group-hover:scale-125">
+                                        <img src="${item.image}" alt="${safeName || 'Glob'}" class="w-full h-full object-cover rounded-full bg-red-950">
+                                    </div>
+                                    ${safeName ? `<span class="mt-1 px-2 py-0.5 rounded-full bg-black/80 text-[10px] text-amber-100 whitespace-nowrap opacity-0 group-hover:opacity-100 transition">${safeName}</span>` : ''}
+                                </div>
+                            `;
+                            ornamentsLayer.appendChild(el);
+                        } else {
+                            el.style.left = `${pos.x}%`;
+                            el.style.top = `${pos.y}%`;
+                            el.style.zIndex = 10 + idx;
+                        }
+                    });
+                }
+
+                function addOrnamentToState(item) {
+                    if (!item || !item.id || !item.image) return;
+                    if (ornaments.some((o) => o.id === item.id)) return;
+                    ornaments.push(item);
+                    renderOrnaments();
+                }
+
+                /* =====================================================================
+                   SINCRONIZARE: FIREBASE OPȚIONAL + FALLBACK LOCAL
+                ====================================================================== */
+                function loadLocal() {
+                    try {
+                        const raw = localStorage.getItem(STORAGE_KEY);
+                        const parsed = raw ? JSON.parse(raw) : [];
+                        return Array.isArray(parsed) ? parsed : [];
+                    } catch (_) {
+                        return [];
+                    }
+                }
+
+                function saveLocal(list) {
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                    } catch (_) {}
+                }
+
+                async function initStorage() {
+                    if (isFirebaseConfigured) {
+                        try {
+                            const [{ initializeApp }, dbMod] = await Promise.all([
+                                import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+                                import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js')
+                            ]);
+                            const app = initializeApp(firebaseConfig);
+                            fbDb = dbMod.getDatabase(app);
+                            fbRef = dbMod.ref;
+                            fbPush = dbMod.push;
+                            fbSet = dbMod.set;
+                            fbOnChildAdded = dbMod.onChildAdded;
+                            fbOnValue = dbMod.onValue;
+                            setModeBadge(true);
+
+                            if (!isGuestMode) {
+                                const ornamentsRef = fbRef(fbDb, 'ornaments');
+                                fbOnChildAdded(ornamentsRef, (snap) => {
+                                    const val = snap.val();
+                                    if (val) addOrnamentToState({ id: snap.key, ...val });
+                                });
+                                fbOnValue(ornamentsRef, (snap) => {
+                                    if (!snap.exists()) {
+                                        ornaments = [];
+                                        renderOrnaments();
+                                    }
+                                });
+                            }
+                            return;
+                        } catch (err) {
+                            console.warn('Firebase nu a putut porni, se folosește Demo local:', err);
+                        }
+                    }
+
+                    // Fallback sigur: Demo local
+                    setModeBadge(false);
+                    if (!isGuestMode) {
+                        ornaments = loadLocal();
+                        renderOrnaments();
+                        if (channel) {
+                            channel.onmessage = (ev) => {
+                                if (ev.data && ev.data.type === 'ADD' && ev.data.payload) {
+                                    addOrnamentToState(ev.data.payload);
+                                } else if (ev.data && ev.data.type === 'RESET') {
+                                    ornaments = [];
+                                    renderOrnaments();
+                                }
+                            };
+                        }
+                        window.addEventListener('storage', (ev) => {
+                            if (ev.key === STORAGE_KEY) {
+                                ornaments = loadLocal();
+                                renderOrnaments();
+                            }
+                        });
+                    }
+                }
+
+                async function saveOrnament(item) {
+                    if (fbDb && fbRef && fbPush && fbSet) {
+                        const newRef = fbPush(fbRef(fbDb, 'ornaments'));
+                        await fbSet(newRef, {
+                            image: item.image,
+                            name: item.name || '',
+                            createdAt: Date.now()
+                        });
+                        return { id: newRef.key, ...item };
+                    } else {
+                        const list = loadLocal();
+                        list.push(item);
+                        saveLocal(list);
+                        if (channel) channel.postMessage({ type: 'ADD', payload: item });
+                        return item;
+                    }
+                }
+
+                async function clearAllOrnaments() {
+                    if (fbDb && fbRef && fbSet) {
+                        await fbSet(fbRef(fbDb, 'ornaments'), null);
+                    } else {
+                        saveLocal([]);
+                        if (channel) channel.postMessage({ type: 'RESET' });
+                    }
+                    ornaments = [];
+                    renderOrnaments();
+                }
+
+                /* =====================================================================
+                   COMUTARE MOD & EVENIMENTE
+                ====================================================================== */
+                if (isGuestMode) {
+                    displayView.classList.add('hidden');
+                    guestView.classList.remove('hidden');
+                } else {
+                    guestView.classList.add('hidden');
+                    displayView.classList.remove('hidden');
+                    updateQR();
+                }
+
+                initStorage();
+
+                // Evenimente ecran proiector
+                const testPhotoInput = document.getElementById('testPhotoInput');
+                document.getElementById('btnAddTest')?.addEventListener('click', () => testPhotoInput?.click());
+                testPhotoInput?.addEventListener('change', async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                        const compressed = await compressImage(file);
+                        const saved = await saveOrnament({
+                            id: `orn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                            image: compressed,
+                            name: '',
+                            createdAt: Date.now()
+                        });
+                        addOrnamentToState(saved);
+                        showToast('Glob adăugat pe brad!');
+                    } catch (err) {
+                        showToast(err.message);
+                    }
+                    testPhotoInput.value = '';
+                });
+
+                document.getElementById('btnPreviewPhone')?.addEventListener('click', () => {
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('mode', 'upload');
+                    window.location.href = u.toString();
+                });
+
+                const resetModal = document.getElementById('resetModal');
+                document.getElementById('btnResetTree')?.addEventListener('click', () => resetModal?.classList.remove('hidden'));
+                document.getElementById('btnCancelReset')?.addEventListener('click', () => resetModal?.classList.add('hidden'));
+                document.getElementById('btnConfirmReset')?.addEventListener('click', async () => {
+                    resetModal?.classList.add('hidden');
+                    await clearAllOrnaments();
+                    showToast('Bradul a fost resetat.');
+                });
+
+                // Modal Setează linkul public
+                const urlModal = document.getElementById('urlModal');
+                const publicUrlInput = document.getElementById('publicUrlInput');
+                document.getElementById('btnOpenUrlModal')?.addEventListener('click', () => {
+                    if (publicUrlInput) publicUrlInput.value = getBasePublicUrl();
+                    urlModal?.classList.remove('hidden');
+                });
+                document.getElementById('btnCancelUrl')?.addEventListener('click', () => urlModal?.classList.add('hidden'));
+                document.getElementById('btnSaveUrl')?.addEventListener('click', () => {
+                    const val = (publicUrlInput?.value || '').trim();
+                    if (!isNormalHttpUrl(val)) {
+                        showToast('Introdu un link valid care începe cu https://');
+                        return;
+                    }
+                    try {
+                        localStorage.setItem(PUBLIC_URL_KEY, val);
+                    } catch (_) {}
+                    urlModal?.classList.add('hidden');
+                    updateQR();
+                    showToast('Linkul QR a fost actualizat!');
+                });
+
+                // Evenimente ecran invitat (?mode=upload)
+                const selfieInput = document.getElementById('selfieInput');
+                const galleryInput = document.getElementById('galleryInput');
+                const previewImg = document.getElementById('previewImg');
+                const previewPlaceholder = document.getElementById('previewPlaceholder');
+                const guestNameInput = document.getElementById('guestName');
+                const btnSendOrnament = document.getElementById('btnSendOrnament');
+                const guestForm = document.getElementById('guestForm');
+                const guestSuccess = document.getElementById('guestSuccess');
+                let currentBase64 = null;
+
+                async function handleGuestFile(file) {
+                    if (!file) return;
+                    try {
+                        currentBase64 = await compressImage(file);
+                        previewImg.src = currentBase64;
+                        previewImg.classList.remove('hidden');
+                        previewPlaceholder.classList.add('hidden');
+                        btnSendOrnament.disabled = false;
+                    } catch (err) {
+                        showToast(err.message);
+                    }
+                }
+
+                document.getElementById('btnTakeSelfie')?.addEventListener('click', () => selfieInput?.click());
+                document.getElementById('btnPickGallery')?.addEventListener('click', () => galleryInput?.click());
+                selfieInput?.addEventListener('change', (e) => handleGuestFile(e.target.files?.[0]));
+                galleryInput?.addEventListener('change', (e) => handleGuestFile(e.target.files?.[0]));
+
+                btnSendOrnament?.addEventListener('click', async () => {
+                    if (!currentBase64) return;
+                    btnSendOrnament.disabled = true;
+                    try {
+                        await saveOrnament({
+                            id: `orn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                            image: currentBase64,
+                            name: (guestNameInput.value || '').trim().slice(0, 24),
+                            createdAt: Date.now()
+                        });
+                        guestForm.classList.add('hidden');
+                        guestSuccess.classList.remove('hidden');
+                        guestSuccess.classList.add('flex');
+                    } catch (_) {
+                        showToast('Nu s-a putut trimite poza. Încearcă din nou.');
+                        btnSendOrnament.disabled = false;
+                    }
+                });
+
+                document.getElementById('btnAddAnother')?.addEventListener('click', () => {
+                    currentBase64 = null;
+                    if (selfieInput) selfieInput.value = '';
+                    if (galleryInput) galleryInput.value = '';
+                    if (guestNameInput) guestNameInput.value = '';
+                    previewImg.src = '';
+                    previewImg.classList.add('hidden');
+                    previewPlaceholder.classList.remove('hidden');
+                    btnSendOrnament.disabled = true;
+                    guestSuccess.classList.add('hidden');
+                    guestSuccess.classList.remove('flex');
+                    guestForm.classList.remove('hidden');
+                });
+
+                document.getElementById('btnGoToTree')?.addEventListener('click', () => {
+                    const u = new URL(window.location.href);
+                    u.searchParams.delete('mode');
+                    window.location.href = u.toString();
+                });
+            } catch (fatalErr) {
+                console.error('Eroare la inițializare:', fatalErr);
+            }
+        });
+    </script>
+</body>
+</html>
