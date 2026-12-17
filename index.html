@@ -1,160 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ro">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bradul Nostru</title>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;font-family:sans-serif;background:#3b0712;color:#fef3c7;display:flex;align-items:center;justify-content:center}
-    .wrap{position:relative;width:min(420px,92vw);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center}
-    svg{width:100%;height:100%}
-    .ball{position:absolute;width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #facc15;transform:translate(-50%,-50%)}
-    .badge{position:fixed;top:12px;left:12px;background:#190409cc;padding:8px 12px;border-radius:10px;border:1px solid #f59e0b}
-    .qr{position:fixed;bottom:12px;right:12px;background:#fffbeb;color:#190409;padding:8px;border-radius:12px;text-align:center;font-size:11px;font-weight:700}
-    .qr img{width:105px;height:105px;display:block;margin-bottom:4px}
-    .bar{position:fixed;bottom:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap}
-    button,input{padding:8px 12px;border-radius:8px;border:1px solid #f59e0b;font-size:13px}
-    button{background:#f59e0b;color:#190409;font-weight:700;cursor:pointer}
-    .card{display:none;width:min(360px,92vw);background:#24050b;padding:20px;border-radius:16px;border:1px solid #f59e0b;text-align:center}
-    .card img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid #facc15;margin:10px auto;display:none}
-  </style>
-</head>
-<body>
-  <div class="badge" id="count">Globuri: 0</div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bradul nostru</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main id="tree-screen" class="screen active" aria-label="Bradul foto">
+      <header class="title">
+        <p>FELICITĂRI DE SĂRBĂTORI</p>
+        <h1>Bradul nostru</h1>
+      </header>
 
-  <div class="wrap" id="treeView">
-    <svg viewBox="0 0 300 375">
-      <rect x="132" y="315" width="36" height="42" fill="#5c2d0c" />
-      <polygon points="150,35 75,140 225,140" fill="#15803d" />
-      <polygon points="150,95 55,220 245,220" fill="#166534" />
-      <polygon points="150,160 38,315 262,315" fill="#14532d" />
-      <polygon points="150,10 156,25 172,26 160,36 164,52 150,43 136,52 140,36 128,26 144,25" fill="#fde047" />
-    </svg>
-    <div id="balls"></div>
-  </div>
+      <section class="scene" aria-label="Brad decorativ cu fotografii">
+        <div class="snow" aria-hidden="true"></div>
+        <div class="star" aria-hidden="true">★</div>
+        <div class="tree" id="tree" aria-label="Fotografiile participanților"></div>
+        <div class="trunk" aria-hidden="true"></div>
+        <div class="qr-card">
+          <img id="qr" alt="Scanează pentru a adăuga o fotografie în brad" />
+          <span>Scanează și intră în brad</span>
+        </div>
+      </section>
+    </main>
 
-  <div class="bar" id="bar">
-    <button onclick="addDemo()">+ Test</button>
-    <button onclick="setUrl()">Link QR</button>
-    <button onclick="clearAll()">Șterge</button>
-  </div>
+    <main id="capture-screen" class="screen" aria-label="Adaugă fotografia">
+      <form id="capture-form" class="capture-card">
+        <div class="capture-heading">
+          <span aria-hidden="true">★</span>
+          <div>
+            <p>Intră în</p>
+            <h1>Bradul nostru</h1>
+          </div>
+        </div>
 
-  <div class="qr" id="qrBox">
-    <img id="qrImg" alt="QR" />
-    Scanează pentru selfie
-  </div>
+        <label class="photo-preview" id="photo-preview" for="photo-input">
+          <input id="photo-input" type="file" accept="image/*" capture="user" />
+          <span class="preview-icon" aria-hidden="true">◎</span>
+          <strong>Fă o poză</strong>
+          <small>sau alege din galerie</small>
+          <img id="preview-image" alt="Previzualizare fotografie" hidden />
+        </label>
 
-  <div class="card" id="uploadView">
-    <h3>Pune poza pe brad</h3>
-    <input type="file" id="fileInput" accept="image/*" capture="user" />
-    <img id="prev" alt="Previzualizare" />
-    <input type="text" id="nameInput" placeholder="Nume (opțional)" style="width:100%;margin-top:10px;background:#140206;color:#fff" />
-    <button onclick="sendPhoto()" style="width:100%;margin-top:10px;background:#16a34a;color:#fff">Trimite</button>
-    <p id="msg" style="font-size:13px;color:#fde68a"></p>
-  </div>
+        <button id="submit-button" type="submit" disabled>Adaugă în brad</button>
+        <p id="status" role="status"></p>
+      </form>
+    </main>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script>
-    // COMPLETEAZĂ AICI DATELE DIN FIREBASE REALTIME DATABASE PENTRU SINCRONIZARE LIVE:
-    const FIREBASE_CONFIG = { apiKey: "", databaseURL: "", projectId: "" };
-
-    const DEFAULT_URL = "https://cdsnr43-gif.github.io/Bradul-nostru-de-An-Nou-IP-nr.-43-2027/";
-    const SPOTS = [[50,24],[40,34],[60,34],[32,46],[50,45],[68,46],[26,58],[42,57],[58,57],[74,58],[22,71],[37,70],[52,71],[67,70],[80,71]];
-    let list = [], db = null, photoData = "";
-
-    function baseUrl() {
-      const saved = localStorage.getItem("qr_url");
-      if (saved && saved.startsWith("http")) return saved.split("?")[0];
-      return location.protocol.startsWith("http") && !location.hostname.includes("googleusercontent")
-        ? (location.origin + location.pathname).split("?")[0] : DEFAULT_URL;
-    }
-
-    function render() {
-      document.getElementById("count").textContent = "Globuri: " + list.length;
-      const box = document.getElementById("balls");
-      box.innerHTML = "";
-      list.forEach((item, i) => {
-        const [x, y] = SPOTS[i % SPOTS.length];
-        const img = document.createElement("img");
-        img.className = "ball";
-        img.src = item.photo;
-        img.style.left = x + "%";
-        img.style.top = y + "%";
-        img.title = item.name || "";
-        box.appendChild(img);
-      });
-    }
-
-    async function saveItem(item) {
-      if (db) await db.push(item);
-      else { list.push(item); localStorage.setItem("globuri_local", JSON.stringify(list)); render(); }
-    }
-
-    async function clearAll() {
-      if (db) await db.remove();
-      else { list = []; localStorage.removeItem("globuri_local"); render(); }
-    }
-
-    function addDemo() {
-      const c = document.createElement("canvas"); c.width = c.height = 120;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 0, 120, 120);
-      ctx.fillStyle = "#190409"; ctx.font = "bold 18px sans-serif"; ctx.fillText("Glob " + (list.length + 1), 22, 66);
-      saveItem({ photo: c.toDataURL("image/jpeg", 0.8), name: "Test" });
-    }
-
-    function setUrl() {
-      const u = prompt("Introdu linkul public:", baseUrl());
-      if (u && u.startsWith("http")) { localStorage.setItem("qr_url", u.trim()); showQr(); }
-    }
-
-    function showQr() {
-      const u = encodeURIComponent(baseUrl() + "?mode=upload");
-      document.getElementById("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + u;
-    }
-
-    document.getElementById("fileInput").onchange = (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas"); c.width = c.height = 160;
-          const s = Math.min(img.width, img.height);
-          c.getContext("2d").drawImage(img, (img.width - s)/2, (img.height - s)/2, s, s, 0, 0, 160, 160);
-          photoData = c.toDataURL("image/jpeg", 0.75);
-          const p = document.getElementById("prev"); p.src = photoData; p.style.display = "block";
-        };
-        img.src = r.result;
-      };
-      r.readAsDataURL(f);
-    };
-
-    async function sendPhoto() {
-      if (!photoData) { document.getElementById("msg").textContent = "Alege mai întâi o poză."; return; }
-      await saveItem({ photo: photoData, name: document.getElementById("nameInput").value.trim() });
-      document.getElementById("msg").textContent = "Trimis pe brad!";
-    }
-
-    if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.database().ref("brad/globuri");
-      db.on("value", (snap) => { list = snap.val() ? Object.values(snap.val()) : []; render(); });
-    } else {
-      list = JSON.parse(localStorage.getItem("globuri_local") || "[]");
-      render();
-    }
-
-    if (new URLSearchParams(location.search).get("mode") === "upload") {
-      document.getElementById("treeView").style.display = "none";
-      document.getElementById("bar").style.display = "none";
-      document.getElementById("qrBox").style.display = "none";
-      document.getElementById("uploadView").style.display = "block";
-    } else {
-      showQr();
-    }
-  </script>
-</body>
+    <script src="/app.js"></script>
+  </body>
 </html>
